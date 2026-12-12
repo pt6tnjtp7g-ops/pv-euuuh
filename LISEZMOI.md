@@ -59,8 +59,28 @@ Dans les deux cas :
 
 À savoir : pour les PV archivés **avant** cette mise à jour, certaines informations d'identité (adresse, profession, justificatif…) sont reprises du contenu du PV : vérifiez-les dans le formulaire avant de générer. La liste des types de matériel est modifiable sur demande.
 
+## Échanger des fiches avec un autre utilisateur
+Pour qu'un collègue enregistre les mêmes fiches (PV ou saisies) dans son application :
+
+**Envoyer**
+1. Onglet **Archives** : touchez **Sélectionner**, touchez les fiches voulues (ou **Tout sélectionner**), puis **Envoyer la sélection à un autre utilisateur**. Pour une seule fiche : ouvrez-la et touchez **Envoyer à un autre utilisateur**.
+2. Choisissez un **mot de passe d'échange** (8 caractères minimum) et confirmez-le. Vous pouvez décocher « photos et cartes » pour alléger le fichier.
+3. **Créer le fichier**, puis **Partager le fichier** : le téléphone propose Mail, Messages, WhatsApp, AirDrop, etc.
+4. **Communiquez le mot de passe par un autre moyen** (appel, SMS), jamais avec le fichier.
+
+**Recevoir**
+1. Enregistrez le fichier reçu (`.pvpeche`) sur le téléphone (sur iPhone : dans l'application *Fichiers*).
+2. Onglet **Archives** > **Importer un fichier** : choisissez le fichier, saisissez le mot de passe d'échange, **Importer**.
+3. Les fiches s'ajoutent à vos archives avec la mention « reçu de … » (l'identifiant de l'expéditeur). Elles **ne remplacent rien** : si une fiche reçue porte le même numéro qu'une des vôtres (la numérotation est propre à chaque téléphone), les deux sont conservées. Importer deux fois le même fichier n'ajoute rien de plus. **Votre numérotation n'est pas modifiée** par les fiches reçues.
+4. Les fiches reçues se consultent, se partagent en PDF ou Word, peuvent servir de base à une saisie de matériel, et se renvoient comme les vôtres.
+
+**Sécurité** : le fichier est **chiffré** (AES-256, clé dérivée du mot de passe d'échange). Sans ce mot de passe il est illisible. Il contient les fiches choisies, avec identités, signatures et photos, mais ni vos réglages ni votre mot de passe de connexion. À la réception, le contenu est vérifié et nettoyé avant d'être enregistré (images externes et éléments inconnus refusés).
+**Données personnelles** : n'envoyez qu'à des personnes habilitées (à valider avec la fédération). Le fichier reste dans la messagerie et dans les téléchargements des deux téléphones : supprimez-le une fois l'import fait.
+
+Limites : certaines messageries refusent l'extension `.pvpeche` ou les fichiers volumineux (décochez alors les photos) ; l'échange est manuel et ponctuel, il n'y a pas de synchronisation automatique ; les deux utilisateurs doivent avoir une version de l'application qui contient cette fonction.
+
 ## Mettre à jour l'application
-Dans le dépôt GitHub, remplacez `index.html` (bouton *Upload files*) et changez le numéro de version en tête de `sw.js` (par exemple `pvpeche-v7` → `pvpeche-v8`).
+Dans le dépôt GitHub, remplacez `index.html` (bouton *Upload files*) et changez le numéro de version en tête de `sw.js` (par exemple `pvpeche-v8` → `pvpeche-v9`).
 Les téléphones récupèrent la mise à jour à l'ouverture suivante avec du réseau (parfois la deuxième).
 
 ## Sécurité et données personnelles : ce que fait (et ne fait pas) la connexion

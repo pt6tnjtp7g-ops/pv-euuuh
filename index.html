@@ -46,6 +46,8 @@ canvas#sig,canvas#s_sig{display:block;width:100%;aspect-ratio:640/240;background
 .mat-rm{width:48px;height:48px;border-radius:50%;border:1px solid var(--ligne);background:var(--surf-eau);color:var(--eau);font:700 28px/1 inherit;font-family:inherit;cursor:pointer}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.thumbs>div{position:relative}.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:4px;display:block}
 .thumbs button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--alerte);color:#fff;font:700 18px/1 inherit;cursor:pointer}
+.arc.sel{outline:3px solid var(--eau);background:var(--surf-eau)}.arc.sel::after{content:"✓ Sélectionné";display:block;margin-top:4px;font-weight:700;color:var(--eau);font-size:14px}
+#x-panel{background:var(--surf);border:1px solid var(--ligne);border-radius:8px;padding:6px 14px 14px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -76,7 +78,7 @@ canvas#sig,canvas#s_sig{display:block;width:100%;aspect-ratio:640/240;background
  <button class="btn sec" id="nouv">Nouveau PV (vider le formulaire)</button>
 </div></div>
 <div class="bar"><button type="button" class="btn sec" id="prev">Précédent</button><button type="button" class="btn" id="next">Suivant</button></div><p id="msg"></p></div>
-<div id="v-arc" hidden><h1>Archives</h1><p class="sub">Fiches enregistrées (chiffrées) sur cet appareil uniquement.</p><div id="asearch"><label for="aq">Rechercher (n° de PV, nom, prénom ou date de naissance)</label><input id="aq" type="search" placeholder="ex. : PV-2026-004, DUPONT, 12/05/1990"><p class="sub" id="acnt" style="margin-top:8px"></p></div><div id="alist"></div><div id="adet" hidden></div></div>
+<div id="v-arc" hidden><h1>Archives</h1><p class="sub">Fiches enregistrées (chiffrées) sur cet appareil uniquement.</p><div id="x-panel" hidden></div><div id="asearch"><label for="aq">Rechercher (n° de PV, nom, prénom ou date de naissance)</label><input id="aq" type="search" placeholder="ex. : PV-2026-004, DUPONT, 12/05/1990"><p class="sub" id="acnt" style="margin-top:8px"></p><div class="bar" style="margin-top:0"><button type="button" class="btn sec" id="x-sel">Sélectionner</button><button type="button" class="btn sec" id="x-imp">Importer un fichier</button></div><div id="x-selbar" hidden><button type="button" class="btn sec" id="x-all">Tout sélectionner</button><button type="button" class="btn" id="x-go">Envoyer la sélection à un autre utilisateur</button></div></div><div id="alist"></div><div id="adet" hidden></div></div>
 <div id="v-sai" hidden><h1>Saisie de matériel</h1>
 <div id="sai-choix"><p class="sub">Rédigez le procès-verbal de saisie du matériel de pêche.</p>
 <button class="btn" id="sai-pv">Partir d’un PV déjà fait</button>
@@ -144,7 +146,7 @@ async function ouvrirSession(){
 }
 function verrouiller(){
  if(!KEY&&$('app').hidden)return;
- KEY=null;ARC=[];$('app').hidden=true;$('lock').hidden=false;$('alist').innerHTML='';$('adet').innerHTML='';$('salist').innerHTML='';$('adet').hidden=true;
+ KEY=null;ARC=[];$('app').hidden=true;$('lock').hidden=false;$('alist').innerHTML='';$('adet').innerHTML='';$('salist').innerHTML='';SELMODE=false;SELX={};XBLOB=null;$('x-panel').hidden=true;$('x-panel').innerHTML='';$('x-selbar').hidden=true;$('adet').hidden=true;
  $('lu').value=compte()?compte().u:'';$('lp').value='';lkMode();clearTimeout(TMR);
  try{$('lp').focus()}catch(e){}
 }
@@ -168,10 +170,10 @@ function kv(st,op,a,b){
  return db().then(function(d){return new Promise(function(res,rej){var t=d.transaction(st,op==='get'||op==='all'?'readonly':'readwrite'),s=t.objectStore(st),q=op==='all'?s.getAll():op==='get'?s.get(a):op==='put'?(st==='pv'?s.put(b):s.put(b,a)):s.delete(a);t.oncomplete=function(){res(q.result)};t.onerror=t.onabort=function(){rej(t.error)}})}).catch(function(){NOIDB=true;return mem()})}
 async function loadIdx(){var r=await kv('meta','get','idx');ARC=r?await dec(r):[]}
 async function saveIdx(){await kv('meta','put','idx',await enc(ARC))}
-async function putRec(rec){var e=await enc(rec);await kv('pv','put',rec.id,{id:rec.id,iv:e.iv,d:e.d});var m={id:rec.id,n:rec.n,mn:rec.mn,mp:rec.mp,nai:rec.nai,df:rec.df,codes:rec.codes,ts:rec.ts,k:rec.kind||'pv'},i=ARC.findIndex(function(x){return x.id===rec.id});if(i<0)ARC.push(m);else ARC[i]=m;await saveIdx()}
+async function putRec(rec){var e=await enc(rec);await kv('pv','put',rec.id,{id:rec.id,iv:e.iv,d:e.d});var m={id:rec.id,n:rec.n,mn:rec.mn,mp:rec.mp,nai:rec.nai,df:rec.df,codes:rec.codes,ts:rec.ts,k:rec.kind||'pv',imp:rec.imp,de:rec.de},i=ARC.findIndex(function(x){return x.id===rec.id});if(i<0)ARC.push(m);else ARC[i]=m;await saveIdx()}
 async function getRec(id){var r=await kv('pv','get',id);return r?dec(r):null}
 async function delRec(id){await kv('pv','del',id);ARC=ARC.filter(function(x){return x.id!==id});await saveIdx()}
-async function seqNext(y){var m=(await kv('meta','get','seq'+y))||0;ARC.forEach(function(x){var q=/^PV-(\d{4})-(\d+)$/.exec(x.n);if(q&&+q[1]===y&&+q[2]>m)m=+q[2]});return m+1}
+async function seqNext(y){var m=(await kv('meta','get','seq'+y))||0;ARC.forEach(function(x){if(x.imp)return;var q=/^PV-(\d{4})-(\d+)$/.exec(x.n);if(q&&+q[1]===y&&+q[2]>m)m=+q[2]});return m+1}
 function prefillNum(){var y=yr();seqNext(y).then(function(k){$('n').value=fmt(y,k);$('n').readOnly=true})}
 function arcCount(){$('tb-arc').textContent='Archives ('+ARC.length+')'}
 async function archiverRec(){if(archived){var r=await getRec(archived);if(r)return r}var y=yr(),k=await seqNext(y),n=fmt(y,k);$('n').value=n;PAR=construire();var rec={id:n,n:n,ts:Date.now(),mn:v('mn'),mp:v('mp'),nai:v('nai'),df:v('df'),codes:Object.keys(SEL).join(', '),PAR:PAR,ident:identPV()};await putRec(rec);await kv('meta','put','seq'+y,k);archived=n;arcCount();return rec}
@@ -593,12 +595,12 @@ function docx(P){
  imgs.forEach(function(o,j){files.push(['word/media/image'+(j+1)+'.jpg',b64(o.url)])});
  return zip(files)}
 /* ===== Archives, partage et interface ===== */
-function filtrerArc(){var t=norm($('aq').value).split(/\s+/).filter(Boolean),r=ARC.filter(function(x){var d=x.nai?x.nai.split('-'):[],s=norm(x.n+' '+x.mn+' '+x.mp+' '+x.nai+' '+(d.length>2?d[2]+'/'+d[1]+'/'+d[0]+' '+d[2]+d[1]+d[0]:''));return t.every(function(w){return s.indexOf(w)>=0})}).sort(function(a,b){return b.ts-a.ts});
+function filtrerArc0(){var t=norm($('aq').value).split(/\s+/).filter(Boolean),r=ARC.filter(function(x){var d=x.nai?x.nai.split('-'):[],s=norm(x.n+' '+x.mn+' '+x.mp+' '+x.nai+' '+(d.length>2?d[2]+'/'+d[1]+'/'+d[0]+' '+d[2]+d[1]+d[0]:''));return t.every(function(w){return s.indexOf(w)>=0})}).sort(function(a,b){return b.ts-a.ts});
  $('acnt').textContent=(NOIDB?'Stockage indisponible ici : les fiches seront perdues à la fermeture. ':'')+(!ARC.length?'Aucune fiche archivée pour le moment.':t.length?r.length+' résultat(s) sur '+ARC.length:ARC.length+' fiche(s) archivée(s)');
- $('alist').innerHTML=r.map(function(x){return '<button type="button" class="arc" data-id="'+esc(x.id)+'"><b>'+esc(x.n)+' · '+esc((x.mn+' '+x.mp).trim()||'Sans nom')+'</b><span>Né(e) le '+(fd(x.nai)||'—')+(x.k==='saisie'?' · saisie du ':' · faits du ')+(fd(x.df)||'—')+(x.k==='saisie'?' · Saisie de matériel'+(x.codes?' ('+esc(x.codes)+')':''):(x.codes?' · NATINF '+esc(x.codes):''))+'</span></button>'}).join('')}
+ $('alist').innerHTML=r.map(function(x){return '<button type="button" class="arc" data-id="'+esc(x.id)+'"><b>'+esc(x.n)+' · '+esc((x.mn+' '+x.mp).trim()||'Sans nom')+'</b><span>Né(e) le '+(fd(x.nai)||'—')+(x.k==='saisie'?' · saisie du ':' · faits du ')+(fd(x.df)||'—')+(x.k==='saisie'?' · Saisie de matériel'+(x.codes?' ('+esc(x.codes)+')':''):(x.codes?' · NATINF '+esc(x.codes):''))+(x.imp?' · reçu de '+esc(x.de||'?'):'')+'</span></button>'}).join('')}
 function onglet(t){['new','arc','sai','set'].forEach(function(k){$('v-'+k).hidden=k!==t;$('tb-'+k).setAttribute('aria-selected',k===t)});if(t==='arc'){$('adet').hidden=true;$('asearch').hidden=false;$('alist').hidden=false;filtrerArc()}if(t==='sai')saiFiltre();window.scrollTo(0,0)}
 async function ouvrir(id){var r=await getRec(id);if(!r)return;CUR=r;
- $('adet').innerHTML='<button type="button" class="btn sec" id="aback">← Retour à la liste</button><div class="doc" id="aprev"></div><button type="button" class="btn" id="apdf">Partager / enregistrer en PDF</button><button type="button" class="btn sec" id="adl">Partager / enregistrer en Word (.docx)</button><button type="button" class="btn sec" id="adel">Supprimer cette fiche</button><p id="amsg" class="sub" style="margin-top:10px"></p>';
+ $('adet').innerHTML='<button type="button" class="btn sec" id="aback">← Retour à la liste</button><div class="doc" id="aprev"></div><button type="button" class="btn" id="apdf">Partager / enregistrer en PDF</button><button type="button" class="btn sec" id="adl">Partager / enregistrer en Word (.docx)</button><button type="button" class="btn sec" id="axp">Envoyer à un autre utilisateur</button><button type="button" class="btn sec" id="adel">Supprimer cette fiche</button><p id="amsg" class="sub" style="margin-top:10px"></p>';
  paint($('aprev'),CUR.PAR);$('asearch').hidden=true;$('alist').hidden=true;$('adet').hidden=false;window.scrollTo(0,0)}
 async function partager(f,nom,el,P){try{await DL.save({filename:nom+(f==='pdf'?'.pdf':'.docx'),data:f==='pdf'?pdf(P):docx(P)});el.textContent='Document prêt : choisissez votre messagerie pour l’envoyer.'}catch(e){el.textContent=e&&e.code==='declined'?'Partage annulé.':'Partage impossible dans cet affichage.'}}
 function saveArc(f){return partager(f,'Fiche_'+CUR.n,$('amsg'),CUR.PAR)}
@@ -619,8 +621,8 @@ $('lforgot').addEventListener('click',function(){$('lreset').hidden=!$('lreset')
 $('lwipe').addEventListener('click',effacerTout);
 $('tb-new').addEventListener('click',function(){onglet('new')});$('tb-arc').addEventListener('click',function(){onglet('arc')});$('tb-set').addEventListener('click',function(){onglet('set')});$('tb-lock').addEventListener('click',verrouiller);
 $('aq').addEventListener('input',filtrerArc);
-$('alist').addEventListener('click',function(e){var b=e.target.closest('[data-id]');if(b)ouvrir(b.dataset.id)});
-$('adet').addEventListener('click',function(e){var i=e.target.id;if(i==='aback'){$('adet').hidden=true;$('asearch').hidden=false;$('alist').hidden=false}else if(i==='apdf')saveArc('pdf');else if(i==='adl')saveArc('docx');else if(i==='adel')delArc(e.target)});
+$('alist').addEventListener('click',function(e){var b=e.target.closest('[data-id]');if(b){if(SELMODE)toggleSel(b.dataset.id);else ouvrir(b.dataset.id)}});
+$('adet').addEventListener('click',function(e){var i=e.target.id;if(i==='aback'){$('adet').hidden=true;$('asearch').hidden=false;$('alist').hidden=false}else if(i==='apdf')saveArc('pdf');else if(i==='adl')saveArc('docx');else if(i==='axp'){EXP=[CUR.id];showExport()}else if(i==='adel')delArc(e.target)});
 $('arch').addEventListener('click',archiverClic);$('nouv').addEventListener('click',nouveau);
 $('rsave').addEventListener('click',enregistrerReglages);
 $('dl').addEventListener('click',function(){partagerForm('docx')});$('pdf').addEventListener('click',function(){partagerForm('pdf')});
@@ -636,7 +638,7 @@ function identFromPar(r){var k={};(r.PAR||[]).forEach(function(p){if(p.t==='kv')
  function g(a){var x=k[a]||'';return x.charAt(0)==='['?'':x}
  var nl=k['Né(e) le']||'',i=nl.indexOf(' à '),nal=i>=0?nl.slice(i+3):'';if(nal.charAt(0)==='[')nal='';
  return{civ:/^Madame/.test(k['Identité']||'')?'Madame':'Monsieur',mn:r.mn||'',mp:r.mp||'',nai:r.nai||'',nal:nal,prof:g('Profession'),adr:g('Adresse'),tel:g('Téléphone'),idv:g('Justificatif d’identité'),idn:g('N° du justificatif')}}
-async function seqNextS(y){var m=(await kv('meta','get','seqs'+y))||0;ARC.forEach(function(x){var q=/^SAI-(\d{4})-(\d+)$/.exec(x.n);if(q&&+q[1]===y&&+q[2]>m)m=+q[2]});return m+1}
+async function seqNextS(y){var m=(await kv('meta','get','seqs'+y))||0;ARC.forEach(function(x){if(x.imp)return;var q=/^SAI-(\d{4})-(\d+)$/.exec(x.n);if(q&&+q[1]===y&&+q[2]>m)m=+q[2]});return m+1}
 function fmtS(y,k){return 'SAI-'+y+'-'+String(k).padStart(3,'0')}
 function prefillS(){var y=yr();seqNextS(y).then(function(k){var e=$('s_n');if(e&&!archivedS)e.value=fmtS(y,k)})}
 function sf(id,label,type,val,extra){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val||'')+'"'+(extra||'')+'>'}
@@ -720,6 +722,74 @@ $('sai-new').addEventListener('click',function(){saiOpen({},'')});
 $('saq').addEventListener('input',saiFiltre);
 $('salist').addEventListener('click',async function(e){var b=e.target.closest('[data-sid]');if(!b)return;var r=await getRec(b.dataset.sid);if(r)saiOpen(r.ident||identFromPar(r),r.n)});
 $('tb-sai').addEventListener('click',function(){onglet('sai')});
+/* ===== Échange entre utilisateurs : fichier .pvpeche chiffré par un mot de passe d'échange ===== */
+var EXP=[],SELMODE=false,SELX={},XBLOB=null,XNAME='';
+async function pkey(pw,salt,iter){var km=await crypto.subtle.importKey('raw',ub(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function packExport(recs,pw,photos){
+ var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await pkey(pw,salt,ITER);
+ var payload={de:(compte()||{}).u||'',date:Date.now(),recs:recs.map(function(r){var c=JSON.parse(JSON.stringify(r));if(!photos)c.PAR=c.PAR.filter(function(p){return p.t!=='img'});return c})};
+ var d=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,ub(JSON.stringify(payload)));
+ return new Blob([JSON.stringify({app:'pvpeche',v:1,iter:ITER,salt:b64e(salt),iv:b64e(iv),d:b64e(d)})],{type:'application/octet-stream'})}
+async function unpackImport(file,pw){
+ var j;try{j=JSON.parse(await file.text())}catch(e){throw new Error('Fichier illisible.')}
+ if(!j||j.app!=='pvpeche'||!j.d||!j.salt||!j.iv)throw new Error('Ce fichier n’est pas un échange PV Pêche.');
+ try{var k=await pkey(pw,b64d(j.salt),Math.min(Math.max(+j.iter||ITER,100000),2000000));
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(j.iv)},k,b64d(j.d))))}
+ catch(e){throw new Error('Mot de passe incorrect, ou fichier altéré.')}}
+function S(x,n){return typeof x==='string'?x.slice(0,n||2000):''}
+function cleanRec(r){
+ if(!r||typeof r!=='object'||typeof r.id!=='string'||typeof r.n!=='string'||!Array.isArray(r.PAR))return null;
+ var ok_t={title:1,sec:1,kv:1,inf:1,para:1,sig:1,img:1},P=[];
+ r.PAR.forEach(function(p){if(!p||!ok_t[p.t])return;
+  if(p.t==='img'||p.t==='sig'){if(!p.o||typeof p.o.url!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.o.url)||!(p.o.w>0)||!(p.o.h>0))return;P.push({t:p.t,a:S(p.a,300),o:{url:p.o.url,w:+p.o.w,h:+p.o.h}});return}
+  var q={t:p.t,a:S(p.a),b:S(p.b),c:S(p.c,40),l:S(p.l),k:S(p.k,120),n:S(p.n,60),h:S(p.h,120)};if(Array.isArray(p.x))q.x=p.x.map(function(x){return S(x,600)});P.push(q)});
+ var id={};if(r.ident&&typeof r.ident==='object')['civ','mn','mp','nai','nal','prof','adr','tel','idv','idn'].forEach(function(k){id[k]=S(r.ident[k],300)});
+ return{id:S(r.id,80),n:S(r.n,60),kind:r.kind==='saisie'?'saisie':'pv',ts:+r.ts||Date.now(),mn:S(r.mn,200),mp:S(r.mp,200),nai:S(r.nai,12),df:S(r.df,12),codes:S(r.codes,300),pvRef:S(r.pvRef,60),ident:id,PAR:P}}
+async function importer(payload){
+ if(!payload||!Array.isArray(payload.recs))throw new Error('Contenu invalide.');
+ var n=0,dup=0,bad=0,de=S(payload.de,80)||'inconnu';
+ for(var i=0;i<payload.recs.length&&i<500;i++){var r=cleanRec(payload.recs[i]);if(!r){bad++;continue}
+  if(ARC.some(function(x){return x.n===r.n&&x.ts===r.ts&&x.mn===r.mn&&x.mp===r.mp})){dup++;continue}
+  if(ARC.some(function(x){return x.id===r.id}))r.id=r.n+'~'+Math.random().toString(36).slice(2,6);
+  r.imp=true;r.de=de;await putRec(r);n++}
+ arcCount();return{n:n,dup:dup,bad:bad}}
+function filtrerArc(){filtrerArc0();markSel()}
+function markSel(){document.querySelectorAll('#alist .arc').forEach(function(b){b.classList.toggle('sel',!!SELX[b.dataset.id])});var c=Object.keys(SELX).length;$('x-go').textContent=c?'Envoyer la sélection ('+c+') à un autre utilisateur':'Envoyer la sélection à un autre utilisateur'}
+function toggleSel(id){if(SELX[id])delete SELX[id];else SELX[id]=1;markSel()}
+function xPanel(h){var p=$('x-panel');p.innerHTML=h;p.hidden=false;p.scrollIntoView({behavior:'smooth',block:'start'})}
+function xClose(){$('x-panel').hidden=true;$('x-panel').innerHTML='';XBLOB=null}
+function showExport(){
+ XBLOB=null;
+ xPanel('<h2 style="border:0;padding:0;margin:8px 0 0">Envoyer à un autre utilisateur</h2><p class="sub">'+EXP.length+(EXP.length>1?' fiches seront placées':' fiche sera placée')+' dans un fichier <b>chiffré</b> (.pvpeche). Le destinataire doit avoir l’application et connaître le mot de passe d’échange choisi ci-dessous. <b>Transmettez ce mot de passe par un autre moyen que le fichier</b> (appel, SMS), jamais dans le même message.</p><label for="x-pw">Mot de passe d’échange (8 caractères minimum)</label><input id="x-pw" type="password" autocomplete="new-password"><label for="x-pw2">Confirmer le mot de passe</label><input id="x-pw2" type="password" autocomplete="new-password"><div class="chk"><input type="checkbox" id="x-ph" checked><label for="x-ph">Inclure les photos et les cartes (fichier plus lourd)</label></div><button class="btn" id="x-do">Créer le fichier</button><button class="btn sec" id="x-cancel">Annuler</button><p id="x-msg" class="sub" style="margin-top:10px"></p>')}
+async function exporter(){
+ var pw=$('x-pw').value;if(pw.length<8){$('x-msg').textContent='Le mot de passe doit contenir au moins 8 caractères.';return}
+ if(pw!==$('x-pw2').value){$('x-msg').textContent='Les deux mots de passe ne correspondent pas.';return}
+ $('x-do').disabled=true;$('x-msg').textContent='Création du fichier chiffré…';
+ try{var recs=[];for(var i=0;i<EXP.length;i++){var r=await getRec(EXP[i]);if(r)recs.push(r)}
+  if(!recs.length)throw new Error('Aucune fiche trouvée.');
+  XBLOB=await packExport(recs,pw,$('x-ph').checked);XNAME='PVPeche_echange_'+today()+'_'+nowHM().replace(':','h')+'.pvpeche';
+  $('x-pw').value='';$('x-pw2').value='';
+  var mo=XBLOB.size/1048576;$('x-do').hidden=true;
+  $('x-msg').innerHTML='Fichier prêt ('+(mo>=1?mo.toFixed(1)+' Mo':Math.round(XBLOB.size/1024)+' Ko')+(mo>15?' : volumineux, certaines messageries le refuseront ; décochez les photos si besoin':'')+').<br>Touchez « Partager le fichier », puis communiquez le mot de passe séparément.';
+  var b=document.createElement('button');b.type='button';b.className='btn';b.id='x-share';b.textContent='Partager le fichier';$('x-msg').after(b);
+  b.addEventListener('click',async function(){try{await DL.save({filename:XNAME,data:XBLOB});$('x-msg').textContent='Fichier prêt : choisissez la messagerie ou l’application d’envoi. Pensez à transmettre le mot de passe par un autre moyen.'}catch(e){$('x-msg').textContent=e&&e.code==='declined'?'Partage annulé.':'Partage impossible dans cet affichage.'}})
+ }catch(e){$('x-msg').textContent='Échec : '+(e&&e.message||'erreur');$('x-do').disabled=false}}
+function showImport(){
+ xPanel('<h2 style="border:0;padding:0;margin:8px 0 0">Importer un fichier reçu</h2><p class="sub">Choisissez le fichier <b>.pvpeche</b> reçu, puis saisissez le mot de passe d’échange que l’expéditeur vous a communiqué. Les fiches reçues s’ajoutent à vos archives sans remplacer les vôtres.</p><label for="x-file">Fichier</label><input id="x-file" type="file"><label for="x-ipw">Mot de passe d’échange</label><input id="x-ipw" type="password" autocomplete="off"><button class="btn" id="x-idoit">Importer</button><button class="btn sec" id="x-cancel">Fermer</button><p id="x-imsg" class="sub" style="margin-top:10px"></p>')}
+async function faireImport(){
+ var f=$('x-file').files[0],pw=$('x-ipw').value;
+ if(!f){$('x-imsg').textContent='Choisissez d’abord le fichier reçu.';return}
+ if(!pw){$('x-imsg').textContent='Saisissez le mot de passe d’échange.';return}
+ $('x-idoit').disabled=true;$('x-imsg').textContent='Déchiffrement en cours…';
+ try{var pl=await unpackImport(f,pw),r=await importer(pl);$('x-ipw').value='';filtrerArc();
+  $('x-imsg').textContent=r.n+' fiche'+(r.n>1?'s importées':' importée')+(r.dup?' · '+r.dup+' déjà présente'+(r.dup>1?'s':''):'')+(r.bad?' · '+r.bad+' ignorée'+(r.bad>1?'s':'')+' (invalide)':'')+(pl.de?' · envoyé par '+pl.de:'')+'.'}
+ catch(e){$('x-imsg').textContent=e&&e.message||'Import impossible.'}
+ finally{$('x-idoit').disabled=false}}
+$('x-sel').addEventListener('click',function(){SELMODE=!SELMODE;if(!SELMODE)SELX={};$('x-selbar').hidden=!SELMODE;this.textContent=SELMODE?'Terminer la sélection':'Sélectionner';markSel()});
+$('x-all').addEventListener('click',function(){document.querySelectorAll('#alist .arc').forEach(function(b){SELX[b.dataset.id]=1});markSel()});
+$('x-go').addEventListener('click',function(){EXP=Object.keys(SELX);if(!EXP.length){$('acnt').textContent='Sélectionnez au moins une fiche (touchez les fiches de la liste).';return}showExport()});
+$('x-imp').addEventListener('click',showImport);
+$('x-panel').addEventListener('click',function(e){var i=e.target.id;if(i==='x-do')exporter();else if(i==='x-cancel')xClose();else if(i==='x-idoit')faireImport()});
 lkMode();rend();
 </script>
 </body>

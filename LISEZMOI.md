@@ -59,6 +59,15 @@ Dans les deux cas :
 
 À savoir : pour les PV archivés **avant** cette mise à jour, certaines informations d'identité (adresse, profession, justificatif…) sont reprises du contenu du PV : vérifiez-les dans le formulaire avant de générer. La liste des types de matériel est modifiable sur demande.
 
+## Écran de connexion
+L'écran de connexion affiche le logo de l'application et la mention « Powered by Paul COUTANCEAU – Tous droits réservés ». Le logo est le fichier `icon-512.png` : pour le changer, remplacez ce fichier (et les autres icônes).
+
+## Numéros utiles
+L'onglet **Numéros utiles** regroupe les numéros à joindre d'un geste (touchez un numéro pour appeler) :
+- **Institutions** (numéros publics, fournis avec l'application) : standard de la FDAAPPMA87 (avec ses horaires), PM de Limoges (avec ses horaires), OFB Limoges.
+- **Contacts de la brigade** : numéros de personnes, **saisis sur chaque téléphone** et enregistrés **chiffrés** dans l'application, jamais dans les fichiers publiés sur GitHub. Dépliez « Ajouter ou modifier les contacts » et saisissez un contact par ligne, au format `Nom | numéro | précision (facultatif)`, puis **Enregistrer les contacts**. Ils sont protégés par la connexion comme les archives.
+Pourquoi ce choix : le dépôt GitHub est public (offre gratuite) ; y écrire les numéros de téléphone de personnes les rendrait visibles de tous. Si votre dépôt est privé ou si les personnes concernées sont d'accord, ces numéros peuvent être intégrés directement à l'application.
+
 ## Échanger des fiches avec un autre utilisateur
 Pour qu'un collègue enregistre les mêmes fiches (PV ou saisies) dans son application :
 
@@ -80,7 +89,7 @@ Pour qu'un collègue enregistre les mêmes fiches (PV ou saisies) dans son appli
 Limites : certaines messageries refusent l'extension `.pvpeche` ou les fichiers volumineux (décochez alors les photos) ; l'échange est manuel et ponctuel, il n'y a pas de synchronisation automatique ; les deux utilisateurs doivent avoir une version de l'application qui contient cette fonction.
 
 ## Mettre à jour l'application
-Dans le dépôt GitHub, remplacez `index.html` (bouton *Upload files*) et changez le numéro de version en tête de `sw.js` (par exemple `pvpeche-v8` → `pvpeche-v9`).
+Dans le dépôt GitHub, remplacez `index.html` (bouton *Upload files*) et changez le numéro de version en tête de `sw.js` (par exemple `pvpeche-v9` → `pvpeche-v10`).
 Les téléphones récupèrent la mise à jour à l'ouverture suivante avec du réseau (parfois la deuxième).
 
 ## Sécurité et données personnelles : ce que fait (et ne fait pas) la connexion

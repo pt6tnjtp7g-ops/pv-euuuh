@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .stp b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surf-eau);color:var(--eau)}.stp span{display:none}
 .stp[aria-current="true"]{background:var(--eau);color:var(--fond);border-color:var(--eau)}.stp[aria-current="true"] b{background:var(--fond);color:var(--eau)}.stp[aria-current="true"] span{display:inline}
 .bar{display:flex;gap:10px;margin-top:8px}.bar .btn{flex:1}
-.tabs{display:flex;gap:8px;margin-bottom:8px}.tabs button{flex:1;min-height:48px;border:1px solid var(--ligne);border-radius:6px;background:var(--surf);color:var(--encre);font:700 14px inherit;font-family:inherit;cursor:pointer;min-width:0;padding:0 2px;line-height:1.15}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.tabs button{flex:1;min-height:48px;border:1px solid var(--ligne);border-radius:6px;background:var(--surf);color:var(--encre);font:700 14px inherit;font-family:inherit;cursor:pointer;min-width:0;padding:0 2px;line-height:1.15}
 .tabs [aria-selected="true"]{background:var(--eau);color:var(--fond);border-color:var(--eau)}.tabs #tb-lock{flex:0 0 52px}
 .arc{display:block;width:100%;text-align:left;background:var(--surf);border:1px solid var(--ligne);border-left:8px solid var(--eau);border-radius:6px;padding:12px 14px;margin:0 0 10px;color:var(--encre);font:inherit;cursor:pointer;min-height:56px}.arc b{display:block}.arc span{display:block;color:var(--muted);font-size:15px}
 canvas#sig,canvas#s_sig{display:block;width:100%;aspect-ratio:640/240;background:#fff;border:2px solid var(--ligne);border-radius:6px;touch-action:none}
@@ -48,11 +48,14 @@ canvas#sig,canvas#s_sig{display:block;width:100%;aspect-ratio:640/240;background
 .thumbs button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--alerte);color:#fff;font:700 18px/1 inherit;cursor:pointer}
 .arc.sel{outline:3px solid var(--eau);background:var(--surf-eau)}.arc.sel::after{content:"✓ Sélectionné";display:block;margin-top:4px;font-weight:700;color:var(--eau);font-size:14px}
 #x-panel{background:var(--surf);border:1px solid var(--ligne);border-radius:8px;padding:6px 14px 14px;margin-bottom:12px}
+.lock-logo{display:block;margin:0 auto 4px;width:150px;height:150px}.lockbox h1,.lockbox .sub{text-align:center}.powered{margin:28px 0 8px;text-align:center;color:var(--muted);font-size:13px}
+.num{display:block;background:var(--surf);border:1px solid var(--ligne);border-left:6px solid var(--eau);border-radius:8px;padding:12px 14px;margin-top:10px;color:var(--encre);text-decoration:none}.num b{display:block}.num span{display:block;font-size:22px;font-weight:700;color:var(--eau);letter-spacing:.02em}.num small{display:block;color:var(--muted);margin-top:2px}
+details{margin-top:16px}summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--eau);cursor:pointer}
 </style>
 </head>
 <body>
 <div id="lock" class="lock"><div class="lockbox">
- <h1>PV Pêche</h1><p class="sub" id="lk-sub"></p>
+ <img class="lock-logo" src="icon-512.png" alt="Logo PV Pêche – Police de la pêche GPP87" width="150" height="150"><h1>PV Pêche</h1><p class="sub" id="lk-sub"></p>
  <form id="lkf" autocomplete="on">
   <label for="lu">Identifiant</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false">
   <label for="lp">Mot de passe</label><input id="lp" type="password" autocomplete="current-password">
@@ -62,9 +65,10 @@ canvas#sig,canvas#s_sig{display:block;width:100%;aspect-ratio:640/240;background
  </form>
  <button type="button" class="linkbtn" id="lforgot" hidden>Mot de passe oublié ?</button>
  <div id="lreset" hidden><p class="sub">Le mot de passe ne peut pas être récupéré : il protège les fiches de ce téléphone. Vous pouvez seulement tout effacer et recommencer. Tapez EFFACER pour confirmer.</p><input id="lconf" autocomplete="off" aria-label="Confirmation"><button type="button" class="btn sec" id="lwipe">Effacer toutes les données de ce téléphone</button></div>
+ <p class="powered">Powered by Paul COUTANCEAU – Tous droits réservés</p>
 </div></div>
 <main id="app" hidden>
-<div class="tabs" role="tablist"><button type="button" role="tab" id="tb-new" aria-selected="true">Nouveau PV</button><button type="button" role="tab" id="tb-arc" aria-selected="false">Archives</button><button type="button" role="tab" id="tb-sai" aria-selected="false">Saisie</button><button type="button" role="tab" id="tb-set" aria-selected="false">Réglages</button><button type="button" id="tb-lock" aria-label="Verrouiller l’application" title="Verrouiller">&#128274;</button></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tb-new" aria-selected="true">Nouveau PV</button><button type="button" role="tab" id="tb-arc" aria-selected="false">Archives</button><button type="button" role="tab" id="tb-sai" aria-selected="false">Saisie</button><button type="button" role="tab" id="tb-num" aria-selected="false">Numéros utiles</button><button type="button" role="tab" id="tb-set" aria-selected="false">Réglages</button><button type="button" id="tb-lock" aria-label="Verrouiller l’application" title="Verrouiller">&#128274;</button></div>
 <div id="v-new">
 <h1>Fiche pour la rédaction du PV</h1>
 <div id="prog" class="prog"></div><div id="form"></div>
@@ -85,6 +89,13 @@ canvas#sig,canvas#s_sig{display:block;width:100%;aspect-ratio:640/240;background
 <div id="sai-src" hidden><label for="saq">Rechercher le PV (n° de PV, nom, prénom ou date de naissance)</label><input id="saq" type="search" placeholder="ex. : PV-2026-004, DUPONT, 12/05/1990"><p class="sub" id="sacnt" style="margin-top:8px"></p><div id="salist"></div></div>
 <button class="btn sec" id="sai-new">Nouvelle saisie (formulaire vierge)</button></div>
 <div id="sai-form" hidden></div></div>
+<div id="v-num" hidden><h1>Numéros utiles</h1>
+<h2 class="et">Institutions</h2>
+<a class="num" href="tel:+33555063477"><b>Standard FDAAPPMA87</b><span>05 55 06 34 77</span><small>Du lundi au vendredi (sauf jours fériés), de 8 h 30 à 12 h 00 et de 13 h 30 à 17 h 00.</small></a>
+<a class="num" href="tel:+33555105610"><b>PM de Limoges</b><span>05 55 10 56 10</span><small>Du mardi au samedi de 5 h à 3 h 49 ; dimanches et lundis de 5 h à 20 h.</small></a>
+<a class="num" href="tel:+33587798623"><b>OFB Limoges</b><span>05 87 79 86 23</span></a>
+<h2>Contacts de la brigade</h2><div id="contlist"></div>
+<details><summary>Ajouter ou modifier les contacts</summary><p class="sub">Un contact par ligne : Nom | numéro | précision (facultatif). Ces contacts sont enregistrés, chiffrés, sur ce téléphone uniquement.</p><textarea id="conttxt" placeholder="Prénom NOM | 06 00 00 00 00 | précision"></textarea><button type="button" class="btn" id="contsave">Enregistrer les contacts</button><p id="contmsg" class="sub" style="margin-top:10px"></p></details></div>
 <div id="v-set" hidden><h1>Réglages</h1><p class="sub">Enregistrés sur ce téléphone uniquement.</p><label for="rg">Gardes (un nom par ligne, ils seront cochés par défaut)</label><textarea id="rg" placeholder="Prénom NOM"></textarea><button type="button" class="btn" id="rsave">Enregistrer</button><p id="rmsg" class="sub" style="margin-top:10px"></p></div>
 </main>
 <script>
@@ -141,12 +152,12 @@ async function lkSubmit(e){
  finally{$('lgo').disabled=false;$('lp').value='';$('lp2').value=''}
 }
 async function ouvrirSession(){
- await loadIdx();$('lock').hidden=true;$('app').hidden=false;lkErr('');
+ await loadIdx();await loadContacts();$('lock').hidden=true;$('app').hidden=false;lkErr('');
  prefillNum();arcCount();armer();
 }
 function verrouiller(){
  if(!KEY&&$('app').hidden)return;
- KEY=null;ARC=[];$('app').hidden=true;$('lock').hidden=false;$('alist').innerHTML='';$('adet').innerHTML='';$('salist').innerHTML='';SELMODE=false;SELX={};XBLOB=null;$('x-panel').hidden=true;$('x-panel').innerHTML='';$('x-selbar').hidden=true;$('adet').hidden=true;
+ KEY=null;ARC=[];$('app').hidden=true;$('lock').hidden=false;$('alist').innerHTML='';$('adet').innerHTML='';$('salist').innerHTML='';CONT=[];$('contlist').innerHTML='';$('conttxt').value='';SELMODE=false;SELX={};XBLOB=null;$('x-panel').hidden=true;$('x-panel').innerHTML='';$('x-selbar').hidden=true;$('adet').hidden=true;
  $('lu').value=compte()?compte().u:'';$('lp').value='';lkMode();clearTimeout(TMR);
  try{$('lp').focus()}catch(e){}
 }
@@ -598,7 +609,7 @@ function docx(P){
 function filtrerArc0(){var t=norm($('aq').value).split(/\s+/).filter(Boolean),r=ARC.filter(function(x){var d=x.nai?x.nai.split('-'):[],s=norm(x.n+' '+x.mn+' '+x.mp+' '+x.nai+' '+(d.length>2?d[2]+'/'+d[1]+'/'+d[0]+' '+d[2]+d[1]+d[0]:''));return t.every(function(w){return s.indexOf(w)>=0})}).sort(function(a,b){return b.ts-a.ts});
  $('acnt').textContent=(NOIDB?'Stockage indisponible ici : les fiches seront perdues à la fermeture. ':'')+(!ARC.length?'Aucune fiche archivée pour le moment.':t.length?r.length+' résultat(s) sur '+ARC.length:ARC.length+' fiche(s) archivée(s)');
  $('alist').innerHTML=r.map(function(x){return '<button type="button" class="arc" data-id="'+esc(x.id)+'"><b>'+esc(x.n)+' · '+esc((x.mn+' '+x.mp).trim()||'Sans nom')+'</b><span>Né(e) le '+(fd(x.nai)||'—')+(x.k==='saisie'?' · saisie du ':' · faits du ')+(fd(x.df)||'—')+(x.k==='saisie'?' · Saisie de matériel'+(x.codes?' ('+esc(x.codes)+')':''):(x.codes?' · NATINF '+esc(x.codes):''))+(x.imp?' · reçu de '+esc(x.de||'?'):'')+'</span></button>'}).join('')}
-function onglet(t){['new','arc','sai','set'].forEach(function(k){$('v-'+k).hidden=k!==t;$('tb-'+k).setAttribute('aria-selected',k===t)});if(t==='arc'){$('adet').hidden=true;$('asearch').hidden=false;$('alist').hidden=false;filtrerArc()}if(t==='sai')saiFiltre();window.scrollTo(0,0)}
+function onglet(t){['new','arc','sai','num','set'].forEach(function(k){$('v-'+k).hidden=k!==t;$('tb-'+k).setAttribute('aria-selected',k===t)});if(t==='arc'){$('adet').hidden=true;$('asearch').hidden=false;$('alist').hidden=false;filtrerArc()}if(t==='sai')saiFiltre();window.scrollTo(0,0)}
 async function ouvrir(id){var r=await getRec(id);if(!r)return;CUR=r;
  $('adet').innerHTML='<button type="button" class="btn sec" id="aback">← Retour à la liste</button><div class="doc" id="aprev"></div><button type="button" class="btn" id="apdf">Partager / enregistrer en PDF</button><button type="button" class="btn sec" id="adl">Partager / enregistrer en Word (.docx)</button><button type="button" class="btn sec" id="axp">Envoyer à un autre utilisateur</button><button type="button" class="btn sec" id="adel">Supprimer cette fiche</button><p id="amsg" class="sub" style="margin-top:10px"></p>';
  paint($('aprev'),CUR.PAR);$('asearch').hidden=true;$('alist').hidden=true;$('adet').hidden=false;window.scrollTo(0,0)}
@@ -790,6 +801,22 @@ $('x-all').addEventListener('click',function(){document.querySelectorAll('#alist
 $('x-go').addEventListener('click',function(){EXP=Object.keys(SELX);if(!EXP.length){$('acnt').textContent='Sélectionnez au moins une fiche (touchez les fiches de la liste).';return}showExport()});
 $('x-imp').addEventListener('click',showImport);
 $('x-panel').addEventListener('click',function(e){var i=e.target.id;if(i==='x-do')exporter();else if(i==='x-cancel')xClose();else if(i==='x-idoit')faireImport()});
+/* ===== Numéros utiles : contacts de la brigade (chiffrés, propres à chaque téléphone) ===== */
+var CONT=[];
+function telh(t){var d=String(t).replace(/[^\d+]/g,'');if(d.charAt(0)==='0')d='+33'+d.slice(1);return 'tel:'+d}
+async function loadContacts(){var r=await kv('meta','get','contacts');CONT=r?await dec(r):[];rendContacts()}
+function rendContacts(){var l=$('contlist');l.innerHTML='';
+ if(!CONT.length){l.appendChild(el('p','sub','Aucun contact enregistré : ajoutez-les ci-dessous.'));$('conttxt').value='';return}
+ CONT.forEach(function(c){var a=el('a','num');a.href=telh(c.t);a.appendChild(el('b',null,c.n));a.appendChild(el('span',null,c.t));if(c.h)a.appendChild(el('small',null,c.h));l.appendChild(a)});
+ $('conttxt').value=CONT.map(function(c){return[c.n,c.t,c.h].join(' | ').replace(/( \| )+$/,'')}).join('\n')}
+async function saveContacts(){
+ var raw=$('conttxt').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).slice(0,50),
+ L=raw.map(function(x){var p=x.split('|').map(function(y){return y.trim()});return{n:(p[0]||'').slice(0,80),t:(p[1]||'').slice(0,30),h:(p[2]||'').slice(0,200)}}).filter(function(c){return c.n&&String(c.t).replace(/\D/g,'').length>=6});
+ try{await kv('meta','put','contacts',await enc(L));CONT=L;rendContacts();
+  $('contmsg').textContent=L.length+(L.length>1?' contacts enregistrés':' contact enregistré')+(raw.length>L.length?' · '+(raw.length-L.length)+' ligne(s) ignorée(s) (nom ou numéro manquant)':'')+'.'}
+ catch(e){$('contmsg').textContent='Enregistrement impossible.'}}
+$('contsave').addEventListener('click',saveContacts);
+$('tb-num').addEventListener('click',function(){onglet('num')});
 lkMode();rend();
 </script>
 </body>
